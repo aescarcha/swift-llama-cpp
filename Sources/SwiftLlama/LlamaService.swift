@@ -118,7 +118,25 @@ public final actor LlamaService {
         await stopCompletion()
         try await  llama.initializeCompletion(messages: messages)
         await llama.updateSamplingConfig(samplingConfig)
+        return makeStream(llama: llama)
+    }
 
+    /// Stream completion against a raw prompt — no chat template applied.
+    /// Use this for speech LMs whose vocabulary expects custom special
+    /// tokens that the regular `streamCompletion(of:)` path would
+    /// double-wrap inside the GGUF's user/assistant chat template.
+    /// Special tokens in `prompt` are tokenized via `parse_special=true`,
+    /// matching the upstream Python pipeline's behaviour.
+    public func streamCompletion(rawPrompt prompt: String, samplingConfig: LlamaSamplingConfig) async throws -> AsyncThrowingStream<String, Error> {
+        guard !prompt.isEmpty else { throw LlamaError.emptyMessageArray }
+        let llama = try initializeLlamaIfNecessary()
+        await stopCompletion()
+        try await llama.initializeRawCompletion(text: prompt)
+        await llama.updateSamplingConfig(samplingConfig)
+        return makeStream(llama: llama)
+    }
+
+    private func makeStream(llama: Llama) -> AsyncThrowingStream<String, Error> {
         return AsyncThrowingStream { continuation in
             currentTask = Task {
                 do {

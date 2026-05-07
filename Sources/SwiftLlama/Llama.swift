@@ -100,6 +100,15 @@ final actor Llama {
         try initializeCompletion(text: formattedPrompt)
     }
 
+    /// Initialise generation with a raw prompt — no chat template applied.
+    /// For TTS / speech LMs whose prompt format includes custom special
+    /// tokens (e.g. NeuTTS-Air's `<|TEXT_PROMPT_START|>` /
+    /// `<|SPEECH_GENERATION_START|>`) and would be broken by the GGUF's
+    /// chat template wrapping the content as user/assistant turns.
+    func initializeRawCompletion(text: String) throws {
+        try initializeCompletion(text: text)
+    }
+
     private func initializeCompletion(text: String) throws {
         print("attempting to complete \"\(text)\"")
 
